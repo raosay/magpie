@@ -299,8 +299,10 @@ func TestQoder(t *testing.T) {
 		if q.Cwd != "/work/q" || q.Title != "Explain the cache" {
 			t.Fatalf("%s: %+v", c.agent, q)
 		}
-		if m := model(q, c.model); m.Tokens != (Tokens{45, 30, 300, 0, 0}) {
-			t.Fatalf("%s, the subagent's in: %+v", c.agent, m)
+		if m := model(q, c.model); m.Tokens != (Tokens{732, 179, 147456, 0, 0}) {
+			// the reply's whole prompt (148183) less what it read from the
+			// cache, plus the subagent's 5 in, 5 out
+			t.Fatalf("%s: %+v", c.agent, m)
 		}
 		want := "cd '/work/q' && " + c.run + " --resume " + c.id
 		if runtime.GOOS == "windows" {

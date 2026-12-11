@@ -1203,8 +1203,8 @@ func claudeCall(st *callFile, b []byte, l *ccCall) {
 			return
 		}
 		c.Model = st.str(model)
-		c.Tokens = ccTokens(u.Input, u.Output, u.CacheRead, u.CacheWrite, u.Creation)
-		if u.Credits.Set && (st.Agent == "qoder" || st.Agent == "qoder-cn") {
+		c.Tokens = ccTokens(st.Agent, u.Input, u.Output, u.CacheRead, u.CacheWrite, u.Creation)
+		if u.Credits.Set && qoderAgent(st.Agent) {
 			// Qoder writes its own models' replies with every count 0
 			// unless QODER_EXPOSE_TOKEN_USAGE is set (qodercli 1.1.0 on,
 			// the app's worker too), and the credits the reply cost: a

@@ -78,12 +78,21 @@ type ccCacheCreation struct {
 	Ephemeral1h int `json:"ephemeral_1h_input_tokens"`
 }
 
-// ccTokens is a Claude Code message's usage, its 1-hour cache writes apart.
-func ccTokens(in, out, read, write int, c *ccCacheCreation) Tokens {
+// ccTokens is a Claude Code message's usage, its 1-hour cache writes apart,
+// as magpie counts tokens: Input is the prompt less what was read from the
+// cache and written to it. agent's usage is Anthropic's own for every agent
+// but Qoder's, whose input_tokens is the whole prompt (qoder.go).
+func ccTokens(agent string, in, out, read, write int, c *ccCacheCreation) Tokens {
 	t := Tokens{Input: in, Output: out, CacheRead: read, CacheWrite: write}
 	if c != nil {
 		t.CacheWrite = max(t.CacheWrite, c.Ephemeral5m+c.Ephemeral1h)
 		t.CacheWrite1h = c.Ephemeral1h
+	}
+	if qoderAgent(agent) {
+		// A record saying it read more from the cache than its prompt held
+		// has no uncached part to count, and is read as a fully cached
+		// prompt rather than as a negative one (none in ~/.qoder-cn's 8402).
+		t.Input = max(0, in-t.CacheRead-t.CacheWrite)
 	}
 	return t
 }
@@ -1656,7 +1665,9 @@ func readsVersion(v int) bool { return v == cacheVersion || v == cacheBeforePeak
 // dim 1: the id the gateway keys its requests by, from its first prompt
 // (Convs, DimConv).
 // antigravity 4: the calls named by a response id, for listing-wide de-duplication.
-var parseVersions = map[string]int{"codex": 3, "zcode": 1, "dsh": 3, "antigravity": 4, "agy": 2, "pi": 1, "raft": 1, "cindy": 1, "workbuddy": 1, "workbuddy-ai": 1, "codebuddy": 1, "claude": 1, "dim": 1}
+// qoder 1, qoder-cn 1: a reply's input_tokens is its whole prompt, and the
+// cache is taken out of it (ccTokens, qoder.go).
+var parseVersions = map[string]int{"codex": 3, "zcode": 1, "dsh": 3, "antigravity": 4, "agy": 2, "pi": 1, "raft": 1, "cindy": 1, "workbuddy": 1, "workbuddy-ai": 1, "codebuddy": 1, "claude": 1, "dim": 1, "qoder": 1, "qoder-cn": 1}
 
 type cacheFile struct {
 	Version int    `json:"version"`
